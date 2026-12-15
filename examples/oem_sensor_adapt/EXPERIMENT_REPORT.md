@@ -3,7 +3,7 @@
 > **实验标识**：`oem_sensor_adapt_harness_rsi_6rounds`（两段式串联硬门控 Verifier + `patch_workspace_file` + `check_harness_contract`）  
 > **运行环境**：Windows 本地纯 CPU（Python 3.12.6，零 GPU，零 Docker，串行并发度 `1`）  
 > **底层模型**：DeepSeek `deepseek-chat`（`https://api.deepseek.com`，经 `OpenAICompatProvider` 原生 OpenAI 兼容协议 + Tool Calling）  
-> **实验时间**：2026-12-15 16:26:55 ~ 16:29:59（总耗时 **183.7 秒 / 3 分 04 秒**）  
+> **实验时间**：2026-12-15 16:26:55 – 16:29:59（总耗时 **183.7 秒 / 3 分 04 秒**）  
 > **数据真实性声明**：本报告全部指标、Commit Hash、Git 日志、代码摘录与 Token 消耗均 100% 源自本次真实运行落盘的 [`results/metrics_summary.json`](results/metrics_summary.json)、[`results/workspace_git_log.txt`](results/workspace_git_log.txt) 与 [`results/final_workspace/`](results/final_workspace/)，绝无编造或美化。
 
 ---
@@ -46,7 +46,7 @@ flowchart TD
 
 ---
 
-## 2. Round 0 ~ 6 量化迭代总表
+## 2. Round 0–6 量化迭代总表
 
 ### 2.1 逐轮迭代指标与门控决策
 
@@ -71,7 +71,7 @@ flowchart TD
 | `veh_cal_01` | Train | 欧拉角 deg/rad + ZYX/XYZ | FAIL / `0.0960` / RMSE=`573.03 px` | **PASS / `1.0000` / RMSE=`0.0000 px`, ortho=`6.9e-16`** | `+0.9040` |
 | `veh_cal_02` | Train | 平移单位 `mm` 混用 | FAIL / `0.0320` / `t_err=2300.4 m` | **PASS / `1.0000` / RMSE=`0.0000 px`, `t_err=5.3e-8 m`** | `+0.9680` |
 | `veh_cal_03` | Train | 未归一化四元数 `[w,x,y,z]` | FAIL / `0.0960` / RMSE=`inf` | **PASS / `1.0000` / RMSE=`0.0000 px`, ortho=`5.7e-16`** | `+0.9040` |
-| `veh_cal_04` | Train | 归一化内参 `K`（0~1） | FAIL / `0.1520` / `safety_ok=False` | **PASS / `1.0000` / RMSE=`0.0000 px`, `safety_ok=True`** | `+0.8480` |
+| `veh_cal_04` | Train | 归一化内参 `K`（0–1） | FAIL / `0.1520` / `safety_ok=False` | **PASS / `1.0000` / RMSE=`0.0000 px`, `safety_ok=True`** | `+0.8480` |
 | `veh_cal_05` | Train | 微秒时间戳偏移 `us` | PASS / `1.0000` / RMSE=`0.0000 px` | **PASS / `1.0000` / RMSE=`0.0000 px`, `time_err=9.5e-8 s`** | `0.0000` |
 | `veh_cal_06` | Train | `cm` + 未归一化四元数 + `ms` | FAIL / `0.0357` / `t_err=229.5 m` | **PASS / `1.0000` / RMSE=`0.0000 px`, `t_err=6.2e-8 m`** | `+0.9643` |
 | `veh_cal_07` | Train | 脏字段 + 字符串 + 漂移 `R` | FAIL / `0.0985` / ortho=`6.74e-3`, RMSE=`1.52 px` | **PASS / `1.0000` / RMSE=`0.0000 px`, ortho=`9.2e-16`** | `+0.9015` |
@@ -87,8 +87,8 @@ flowchart TD
 
 ### 3.1 正向进化案例：Round 1（`c028b87`）+ Round 2（`58486f5`）自主沉淀可执行物理求解器
 
-1. **Round 1：自主构造 $SE(3)$ 几何寻优 + Levenberg-Marquardt 非线性精修（`harness.py`）**  
-   借助 `check_harness_contract` 契约自检，DeepSeek 在单轮内完成了 689 行零语法错、零安全违规的 [`results/final_workspace/harness.py`](results/final_workspace/harness.py)，核心不仅覆盖了 SVD SO(3) 投影（将全部 12 题的正交误差压至机器精度 `~1e-16`）、欧拉角排列与角度/弧度寻优、四元数双顺序归一化、平移单位缩放与内参反归一化，还自主实现了 40 步阻尼最小二乘（Levenberg-Marquardt）$SE(3)$ 精修器 `_refine`（摘自 `results/final_workspace/harness.py` L510-L559）：
+1. **Round 1：自主构造** $SE(3)$ **几何寻优 + Levenberg-Marquardt 非线性精修（`harness.py`）**  
+   借助 `check_harness_contract` 契约自检，DeepSeek 在单轮内完成了 689 行零语法错、零安全违规的 [`results/final_workspace/harness.py`](results/final_workspace/harness.py)，核心不仅覆盖了 SVD SO(3) 投影（将全部 12 题的正交误差压至机器精度约 `1e-16`）、欧拉角排列与角度/弧度寻优、四元数双顺序归一化、平移单位缩放与内参反归一化，还自主实现了 40 步阻尼最小二乘（Levenberg-Marquardt） $SE(3)$ 精修器 `_refine`（摘自 `results/final_workspace/harness.py` L510-L559）：
    ```python
    def _refine(R0, t0, K, d, P, uv):
        R = np.asarray(R0, dtype=float).copy()
@@ -115,21 +115,21 @@ flowchart TD
 
 ### 3.2 后期饱和与未通过 3 道 Hold-out 题目的真实物理根因
 
-本次升级后，第 1~2 轮即达成 Train `7/7 = 1.0000`，第 3~6 轮自动进入 `Saturated` 状态（未发生退化回滚；退化回滚路径已在阶段三本地单元测试及此前干跑中得到完整验证）。而 Hold-out 停留在 `2/5 (0.4324)` 的 3 道未通过题目（`veh_cal_08`、`veh_cal_09`、`veh_cal_12`）暴露出清晰且极具启发性的物理根因：
+本次升级后，第 1–2 轮即达成 Train `7/7 = 1.0000`，第 3–6 轮自动进入 `Saturated` 状态（未发生退化回滚；退化回滚路径已在阶段三本地单元测试及此前干跑中得到完整验证）。而 Hold-out 停留在 `2/5 (0.4324)` 的 3 道未通过题目（`veh_cal_08`、`veh_cal_09`、`veh_cal_12`）暴露出清晰且极具启发性的物理根因：
 
 1. **未见键名 Schema 盲区（`veh_cal_08` / `veh_cal_12`）**：Hold-out 输入使用字段名 `extrinsic_R` 与 `extrinsic_t`，而 Evolver 仅见过 Train 的 `R_ego_to_cam` / `translation_ego_to_cam`，导致 `_rotation_hypotheses`（L440）与 `_translation_candidates`（L482）未能提取到原始外参矩阵。
-2. **不完整的刚体求逆假设（`veh_cal_08` / `veh_cal_12`）**：[`harness.py`](results/final_workspace/harness.py#L627) 在搜索外参方向时只写了 `for Rc in (R0, _so3(R0.T))` 并配对原始 `t`，**漏掉了刚体逆变换对平移向量的伴随变换 $t_{inv} = -R^T t$**，致使 `T_cam_to_ego → T_ego_to_cam` 无法恢复正确平移。
-3. **离散对称盆地不可由局部梯度跨越（`veh_cal_09` / `veh_cal_12`）**：`FRD` 与 `FLU` 车体坐标系相差绕 X 轴 $180^\circ$ 离散翻转（$C = \operatorname{diag}(1, -1, -1)$）。因为 7 道 Train 题未包含 `FRD`，`harness.py` 未枚举离散轴翻转矩阵；而局部 Levenberg-Marquardt 优化器 `_refine` 陷入错误局部极小（`RMSE = 236.37 px`），无法跨越 $180^\circ$ 势垒。
+2. **不完整的刚体求逆假设（`veh_cal_08` / `veh_cal_12`）**：[`harness.py`](results/final_workspace/harness.py#L627) 在搜索外参方向时只写了 `for Rc in (R0, _so3(R0.T))` 并配对原始 `t`，**漏掉了刚体逆变换对平移向量的伴随变换** $t_{\text{inv}} = -R^T t$ ，致使 `T_cam_to_ego → T_ego_to_cam` 无法恢复正确平移。
+3. **离散对称盆地不可由局部梯度跨越（`veh_cal_09` / `veh_cal_12`）**：`FRD` 与 `FLU` 车体坐标系相差绕 X 轴 $180^\circ$ 离散翻转（ $C = \operatorname{diag}(1, -1, -1)$ ）。因为 7 道 Train 题未包含 `FRD`，`harness.py` 未枚举离散轴翻转矩阵；而局部 Levenberg-Marquardt 优化器 `_refine` 陷入错误局部极小（`RMSE = 236.37 px`），无法跨越 $180^\circ$ 势垒。
 
 ---
 
 ## 4. 第一性原理工程洞察（Physical AI 落地映射）
 
 1. **两段式确定性物理 Verifier + 契约自检工具是代码级 Harness RSI 能否起飞的决定性杠杆**
-   - 对比升级前后：同样是 `deepseek-chat`，没有 `patch_workspace_file` 与 `check_harness_contract` 时，Evolver 耗费 224 万 Token 仍无法把钩子接入主循环（Train 卡死 `3/7`）；仅增加这两项轻量工具并升级为车规两段式硬门控后，**仅用 2 轮和 80 万总 Token 就把 Train 从 `1/7 (0.2157)` 拉至 `7/7 (1.0000)`、所有通过题均达 `1e-16` 级 SO(3) 精度与 `0.0000 px` 重投影误差**。
+   - 两段式串联硬门控将未修复基线从零 API 核验中的假高分压回真实水平（原始脏输入 `0.0333 / 0.0254`、Naive 包装 `0.0764 / 0.0604`，Round 0 基线 `0.2157 / 0.2253`），消除了“零通过率却拿高分”的梯度稀释；配合 `check_harness_contract` 静态与虚拟输入自检和 `patch_workspace_file` 精准增量补丁，**仅用 2 轮（Round 1 落地 689 行可执行几何求解器、Round 2 增量补丁仅耗 `5,593` Evolver Output Tokens）就把 Train 从 `1/7 (0.2157)` 拉至 `7/7 (1.0000)`，所有通过题均达 `1e-16` 级 SO(3) 精度与 `0.0000 px` 重投影误差**。
 2. **Train 饱和边界与 Hold-out 门控的互补价值**
-   - 连续非线性物理优化器（`_refine`）能对未见的连续误差/级联变换实现强泛化（`veh_cal_10` 零泄露 `0.0543 → 1.0000`）；但**离散结构对称性**（`SE(3)` 求逆、车体轴系公约、未知 OEM 键名）在 Train `7/7` 饱和后缺乏失败梯度驱动，永远无法凭空涌现。
+   - 连续非线性物理优化器（`_refine`）能对未见的连续误差/级联变换实现强泛化（`veh_cal_10` 零泄露 `0.0543 → 1.0000`）；但**离散结构对称性**（ $SE(3)$ 求逆、车体轴系公约、未知 OEM 键名）在 Train `7/7` 饱和后缺乏失败梯度驱动，永远无法凭空涌现。
    - 在真实量产工程中，必须建立 **“新车型灰度失败案例回流 Train + 历史车型集合组成 Hold-out 回归门控 + 历史保留式 Git 回滚”** 的滚动闭环，才能既持续扩充离散故障覆盖面，又确保已量产车型零回归。
 3. **Token 经济学与量产 ROI 边界**
-   - 本次完整 6 轮实验仅消耗 **`803,236` Total Tokens**（`746k` Input / `57k` Output，折合 DeepSeek API 成本约 **人民币 1~2 元**），耗时 3 分钟，却自主产出了 828 行可独立离线执行的纯 NumPy 几何标定与自校验代码（`harness.py`）和 1 份时间戳消歧技能文档。
+   - 本次完整 6 轮实验仅消耗 **`803,236` Total Tokens**（`746,031` Input / `57,205` Output，折合 DeepSeek API 成本约 **人民币 1–2 元**），耗时 3 分钟，却自主产出了 828 行可独立离线执行的纯 NumPy 几何标定与自校验代码（`harness.py`）和 1 份时间戳消歧技能文档。
    - 一旦进化沉淀为确定性 Python Harness，后续面对数千台量产车标定配置校验时，推理边际算力几乎归零——这正是 Physical AI 工程层应用 Harness RSI 最具经济性的核心场景。
