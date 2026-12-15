@@ -1,0 +1,14 @@
+name: oem-sensor-adapt-agent
+version: 0.1.0
+contract_version: "1.0"
+
+agent:
+  type: reference
+  entrypoint: examples.oem_sensor_adapt.agent.OEMSensorAdaptAgent
+
+evolvable_layers:
+  - prompts
+  - skills
+  - memory
+
+reload_strategy: hot

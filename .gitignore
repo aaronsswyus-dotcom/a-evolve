@@ -36,6 +36,7 @@ Thumbs.db
 # Environment / Secrets
 .env
 .env.*
+!.env.example
 credentials.json
 
 # Agent workspaces (evolution artifacts, not source)
@@ -125,6 +126,7 @@ wandb/
 .entire/
 
 # Experiment outputs
+examples/oem_sensor_adapt/.run_workspace/
 swe_verified/
 swe_evolve/
 learning/
