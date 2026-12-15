@@ -1,0 +1,120 @@
+commit a98e6590b67757a9f6cc0b67dc88e1b6ac3f40fe (HEAD -> main, tag: pre-evo-3, tag: evo-3)
+Author: Agent Evolve <evolver@agent-evolve>
+Date:   Tue Dec 15 17:22:24 2026 +0800
+
+    pre-evo-3: score=0.895
+
+ evolution/history.jsonl                                    |  1 +
+ evolution/metrics.json                                     |  8 ++++----
+ evolution/observations/batch_0003.jsonl                    |  9 +++++++++
+ evolution/trajectories/batch_0003/patch_veh_cal_01.diff    |  1 +
+ evolution/trajectories/batch_0003/patch_veh_cal_02.diff    |  1 +
+ evolution/trajectories/batch_0003/patch_veh_cal_03.diff    |  1 +
+ evolution/trajectories/batch_0003/patch_veh_cal_04.diff    |  1 +
+ evolution/trajectories/batch_0003/patch_veh_cal_05.diff    |  1 +
+ evolution/trajectories/batch_0003/patch_veh_cal_06.diff    |  1 +
+ evolution/trajectories/batch_0003/patch_veh_cal_07.diff    |  1 +
+ evolution/trajectories/batch_0003/patch_veh_cal_fw_01.diff |  1 +
+ evolution/trajectories/batch_0003/patch_veh_cal_fw_02.diff |  1 +
+ .../trajectories/batch_0003/trajectory_veh_cal_01.json     | 14 ++++++++++++++
+ .../trajectories/batch_0003/trajectory_veh_cal_02.json     | 14 ++++++++++++++
+ .../trajectories/batch_0003/trajectory_veh_cal_03.json     | 14 ++++++++++++++
+ .../trajectories/batch_0003/trajectory_veh_cal_04.json     | 14 ++++++++++++++
+ .../trajectories/batch_0003/trajectory_veh_cal_05.json     | 14 ++++++++++++++
+ .../trajectories/batch_0003/trajectory_veh_cal_06.json     | 14 ++++++++++++++
+ .../trajectories/batch_0003/trajectory_veh_cal_07.json     | 14 ++++++++++++++
+ .../trajectories/batch_0003/trajectory_veh_cal_fw_01.json  | 14 ++++++++++++++
+ .../trajectories/batch_0003/trajectory_veh_cal_fw_02.json  | 14 ++++++++++++++
+ 21 files changed, 149 insertions(+), 4 deletions(-)
+
+commit 651e761b8295097627a13008442ff43c9323654f (tag: evo-2)
+Author: Agent Evolve <evolver@agent-evolve>
+Date:   Tue Dec 15 17:22:12 2026 +0800
+
+    evo-2: Cycle 2: accepted: holdout 0.6216->0.6216 (passed 3->3), train 0.8949->0.8949
+
+ __pycache__/harness.cpython-312.pyc             | Bin 58841 -> 61376 bytes
+ harness.py                                      | 133 ++++++++++++++++--------
+ memory/episodic.jsonl                           |   5 +
+ skills/extrinsic-frame-and-unit-search/SKILL.md |  60 +++++++++++
+ 4 files changed, 154 insertions(+), 44 deletions(-)
+
+commit e29ad010aebeab95c96d52b0b4da0c6d1f321f47 (tag: pre-evo-2)
+Author: Agent Evolve <evolver@agent-evolve>
+Date:   Tue Dec 15 17:21:32 2026 +0800
+
+    pre-evo-2: score=0.895
+
+ evolution/history.jsonl                                    |  1 +
+ evolution/metrics.json                                     |  6 ++++++
+ evolution/observations/batch_0002.jsonl                    |  9 +++++++++
+ evolution/trajectories/batch_0002/patch_veh_cal_01.diff    |  1 +
+ evolution/trajectories/batch_0002/patch_veh_cal_02.diff    |  1 +
+ evolution/trajectories/batch_0002/patch_veh_cal_03.diff    |  1 +
+ evolution/trajectories/batch_0002/patch_veh_cal_04.diff    |  1 +
+ evolution/trajectories/batch_0002/patch_veh_cal_05.diff    |  1 +
+ evolution/trajectories/batch_0002/patch_veh_cal_06.diff    |  1 +
+ evolution/trajectories/batch_0002/patch_veh_cal_07.diff    |  1 +
+ evolution/trajectories/batch_0002/patch_veh_cal_fw_01.diff |  1 +
+ evolution/trajectories/batch_0002/patch_veh_cal_fw_02.diff |  1 +
+ .../trajectories/batch_0002/trajectory_veh_cal_01.json     | 14 ++++++++++++++
+ .../trajectories/batch_0002/trajectory_veh_cal_02.json     | 14 ++++++++++++++
+ .../trajectories/batch_0002/trajectory_veh_cal_03.json     | 14 ++++++++++++++
+ .../trajectories/batch_0002/trajectory_veh_cal_04.json     | 14 ++++++++++++++
+ .../trajectories/batch_0002/trajectory_veh_cal_05.json     | 14 ++++++++++++++
+ .../trajectories/batch_0002/trajectory_veh_cal_06.json     | 14 ++++++++++++++
+ .../trajectories/batch_0002/trajectory_veh_cal_07.json     | 14 ++++++++++++++
+ .../trajectories/batch_0002/trajectory_veh_cal_fw_01.json  | 14 ++++++++++++++
+ .../trajectories/batch_0002/trajectory_veh_cal_fw_02.json  | 14 ++++++++++++++
+ 21 files changed, 151 insertions(+)
+
+commit 0d815525510ec2ec2192c2fe3662e13a3138be52 (tag: evo-1)
+Author: Agent Evolve <evolver@agent-evolve>
+Date:   Tue Dec 15 17:21:21 2026 +0800
+
+    evo-1: Cycle 1: accepted: holdout 0.4324->0.6216 (passed 2->3), train 0.7898->0.8949
+
+ __pycache__/harness.cpython-312.pyc | Bin 44167 -> 58841 bytes
+ harness.py                          | 362 ++++++++++++++++++++++++++++++++----
+ 2 files changed, 326 insertions(+), 36 deletions(-)
+
+commit 3e1e0cd935d95dc5d32c4ec4a488d87eb33c1477 (tag: pre-evo-1)
+Author: Agent Evolve <evolver@agent-evolve>
+Date:   Tue Dec 15 17:20:35 2026 +0800
+
+    pre-evo-1: score=0.790
+
+ __pycache__/harness.cpython-312.pyc                     | Bin 0 -> 44167 bytes
+ evolution/observations/batch_0001.jsonl                 |   9 +++++++++
+ evolution/trajectories/batch_0001/patch_veh_cal_01.diff |   1 +
+ evolution/trajectories/batch_0001/patch_veh_cal_02.diff |   1 +
+ evolution/trajectories/batch_0001/patch_veh_cal_03.diff |   1 +
+ evolution/trajectories/batch_0001/patch_veh_cal_04.diff |   1 +
+ evolution/trajectories/batch_0001/patch_veh_cal_05.diff |   1 +
+ evolution/trajectories/batch_0001/patch_veh_cal_06.diff |   1 +
+ evolution/trajectories/batch_0001/patch_veh_cal_07.diff |   1 +
+ .../trajectories/batch_0001/patch_veh_cal_fw_01.diff    |   1 +
+ .../trajectories/batch_0001/patch_veh_cal_fw_02.diff    |   1 +
+ .../trajectories/batch_0001/trajectory_veh_cal_01.json  |  14 ++++++++++++++
+ .../trajectories/batch_0001/trajectory_veh_cal_02.json  |  14 ++++++++++++++
+ .../trajectories/batch_0001/trajectory_veh_cal_03.json  |  14 ++++++++++++++
+ .../trajectories/batch_0001/trajectory_veh_cal_04.json  |  14 ++++++++++++++
+ .../trajectories/batch_0001/trajectory_veh_cal_05.json  |  14 ++++++++++++++
+ .../trajectories/batch_0001/trajectory_veh_cal_06.json  |  14 ++++++++++++++
+ .../trajectories/batch_0001/trajectory_veh_cal_07.json  |  14 ++++++++++++++
+ .../batch_0001/trajectory_veh_cal_fw_01.json            |  14 ++++++++++++++
+ .../batch_0001/trajectory_veh_cal_fw_02.json            |  14 ++++++++++++++
+ 20 files changed, 144 insertions(+)
+
+commit dbc95a1251010dbda84a7257039dc9a95b95b722 (tag: evo-0)
+Author: Agent Evolve <evolver@agent-evolve>
+Date:   Tue Dec 15 17:20:04 2026 +0800
+
+    Initial workspace state
+
+ harness.py                                    | 828 ++++++++++++++++++++++++++
+ manifest.yaml                                 |  14 +
+ prompts/system.md                             |  29 +
+ skills/timestamp-unit-disambiguation/SKILL.md |  58 ++
+ skills/timestamp-unit-disambiguation/notes.md |  18 +
+ 5 files changed, 947 insertions(+)

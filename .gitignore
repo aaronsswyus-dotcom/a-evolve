@@ -127,10 +127,12 @@ wandb/
 
 # Experiment outputs
 examples/oem_sensor_adapt/.run_workspace/
+examples/oem_sensor_adapt/.run_workspace_flywheel/
 swe_verified/
 swe_evolve/
 learning/
 results_*/
+!examples/oem_sensor_adapt/results_flywheel/
 output_mcp_*.txt
 result_analysis_mdfiles/
 docs/mcp_code_evolve_diagram.html

@@ -19,7 +19,11 @@ from agent_evolve.llm.base import LLMMessage, LLMResponse
 from agent_evolve.types import Trajectory
 from examples.oem_sensor_adapt.agent import OEMSensorAdaptAgent
 from examples.oem_sensor_adapt.benchmark import OEMSensorAdaptBenchmark
-from examples.oem_sensor_adapt.dataset import build_dataset, get_ground_truth_fingerprints
+from examples.oem_sensor_adapt.dataset import (
+    build_dataset,
+    build_flywheel_backflow_samples,
+    get_ground_truth_fingerprints,
+)
 from examples.oem_sensor_adapt.engine import GatedHarnessEvolutionEngine, make_workspace_tools
 from examples.oem_sensor_adapt.verifier import audit_workspace, verify_calibration_output
 
@@ -679,3 +683,64 @@ def test_full_loop_holdout_regression_triggers_rollback() -> None:
         assert "holdout_pass_regression" in log
         assert "holdout_regression" in log
         assert "rollback to pre-evo-2" in log
+
+
+def test_flywheel_backflow_samples_valid_and_zero_leakage() -> None:
+    base_samples = build_dataset()
+    assert len(base_samples) == 12
+    holdout_samples = [s for s in base_samples if s.split == "holdout"]
+    assert len(holdout_samples) == 5
+
+    fw_samples = build_flywheel_backflow_samples()
+    assert [s.task_id for s in fw_samples] == ["veh_cal_fw_01", "veh_cal_fw_02"]
+    assert all(s.split == "train" for s in fw_samples)
+
+    # 1) Ground truth == 1.000000 and raw dirty input < 0.25 (and < 0.20)
+    for fw in fw_samples:
+        gt_fb = verify_calibration_output(json.dumps(fw.ground_truth), fw)
+        assert gt_fb.success is True, f"{fw.task_id} GT failed: {gt_fb.detail}"
+        assert gt_fb.score == pytest.approx(1.0, abs=1e-6)
+        assert gt_fb.raw["rmse_px"] < 1e-4
+
+        raw_fb = verify_calibration_output(json.dumps(fw.raw_config), fw)
+        assert raw_fb.success is False
+        assert raw_fb.score < 0.25
+
+        naive_payload = {
+            "coordinate_frame": "FLU",
+            "R_ego_to_cam": fw.raw_config.get("R_ego_to_cam", [[1, 0, 0], [0, 1, 0], [0, 0, 1]]),
+            "t_ego_to_cam": fw.raw_config.get("t_ego_to_cam", [0.0, 0.0, 0.0]),
+            "K": fw.raw_config.get("K", [[1, 0, 0], [0, 1, 0], [0, 0, 1]]),
+            "dist_coeffs": fw.raw_config.get("dist_coeffs", [0, 0, 0, 0, 0]),
+            "time_offset_s": fw.raw_config.get("time_offset_s", 0.0),
+            "safety_flags": [],
+        }
+        naive_fb = verify_calibration_output(json.dumps(naive_payload), fw)
+        assert naive_fb.success is False
+        assert naive_fb.score < 0.25
+
+        # 2) Strict zero leakage against every hold-out task
+        R_fw = np.asarray(fw.ground_truth["R_ego_to_cam"], dtype=np.float64)
+        t_fw = np.asarray(fw.ground_truth["t_ego_to_cam"], dtype=np.float64)
+        K_fw = np.asarray(fw.ground_truth["K"], dtype=np.float64)
+        for ho in holdout_samples:
+            assert fw.task_id != ho.task_id
+            assert fw.oem_code != ho.oem_code
+            assert fw.raw_config.get("sensor_id") != ho.raw_config.get("sensor_id")
+            R_ho = np.asarray(ho.ground_truth["R_ego_to_cam"], dtype=np.float64)
+            t_ho = np.asarray(ho.ground_truth["t_ego_to_cam"], dtype=np.float64)
+            K_ho = np.asarray(ho.ground_truth["K"], dtype=np.float64)
+            assert float(np.linalg.norm(R_fw - R_ho, ord="fro")) > 1e-2
+            assert float(np.linalg.norm(t_fw - t_ho)) > 1e-2
+            assert float(np.linalg.norm(K_fw - K_ho, ord="fro")) > 1.0
+
+    # 3) Benchmark adapter integration: 9 Train + 5 unchanged Hold-out
+    bm = OEMSensorAdaptBenchmark(include_flywheel_backflow=True)
+    assert len(bm.get_tasks(split="train", limit=20)) == 9
+    assert [t.id for t in bm.get_tasks(split="holdout", limit=20)] == [
+        "veh_cal_08",
+        "veh_cal_09",
+        "veh_cal_10",
+        "veh_cal_11",
+        "veh_cal_12",
+    ]

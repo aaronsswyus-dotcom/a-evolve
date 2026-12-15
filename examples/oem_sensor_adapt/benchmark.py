@@ -9,19 +9,27 @@ from agent_evolve.algorithms.unified.types import FeedbackCapability
 from agent_evolve.benchmarks.base import BenchmarkAdapter
 from agent_evolve.types import Feedback, Task, Trajectory
 
-from .dataset import CalibrationSample, build_dataset, get_ground_truth_fingerprints
+from .dataset import (
+    CalibrationSample,
+    build_dataset,
+    build_flywheel_backflow_samples,
+    get_ground_truth_fingerprints,
+)
 from .verifier import verify_calibration_output
 
 
 class OEMSensorAdaptBenchmark(BenchmarkAdapter):
     """Deterministic physical benchmark for heterogeneous OEM sensor calibration.
 
-    Strictly separates 7 train tasks and 5 holdout tasks. All ground-truth
-    parameters are kept inside the benchmark object (never exposed inside Task.input).
+    Strictly separates 7 train tasks (or 9 when ``include_flywheel_backflow=True``)
+    and 5 holdout tasks. All ground-truth parameters are kept inside the benchmark
+    object (never exposed inside Task.input).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, include_flywheel_backflow: bool = False) -> None:
         self._samples: list[CalibrationSample] = build_dataset()
+        if include_flywheel_backflow:
+            self._samples.extend(build_flywheel_backflow_samples())
         self._by_id: dict[str, CalibrationSample] = {s.task_id: s for s in self._samples}
         self._by_split: dict[str, list[CalibrationSample]] = {
             "train": [s for s in self._samples if s.split == "train"],

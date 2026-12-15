@@ -647,6 +647,73 @@ def build_dataset() -> list[CalibrationSample]:
     return [copy.deepcopy(s) for s in samples]
 
 
+def build_flywheel_backflow_samples() -> list[CalibrationSample]:
+    """Construct 2 zero-leakage OOD backflow Train samples for the Phase 5 flywheel study.
+
+    Uses completely independent random seeds, image resolutions, camera rigs,
+    extrinsics, intrinsics, time offsets, and 3D->2D calibration targets from
+    all 5 Hold-out tasks (veh_cal_08..12) to guarantee strict zero data leakage.
+    """
+    backflow: list[CalibrationSample] = []
+
+    # Backflow 1: Extrinsic direction inversion (T_cam_to_ego) + heterogeneous keys (extrinsic_R/t)
+    R_fw1, t_fw1, K_fw1, d_fw1, tgt_fw1 = _make_camera_rig(seed=301, width=1600, height=900)
+    R_fw1_c2e = R_fw1.T
+    t_fw1_c2e = -(R_fw1.T @ t_fw1)
+    to_fw1 = -0.0173
+    backflow.append(
+        CalibrationSample(
+            task_id="veh_cal_fw_01",
+            split="train",
+            oem_code="oem_nu",
+            image_width=1600,
+            image_height=900,
+            raw_config={
+                "sensor_id": "fw_cam_inv_a",
+                "image_width": 1600,
+                "image_height": 900,
+                "extrinsic_R": [[round(float(v), 8) for v in row] for row in R_fw1_c2e],
+                "extrinsic_t": [round(float(v), 6) for v in t_fw1_c2e],
+                "extrinsic_direction_note": "unspecified_direction",
+                "K": [[round(float(v), 6) for v in row] for row in K_fw1],
+                "dist_coeffs": [round(float(v), 8) for v in d_fw1],
+                "time_offset_s": to_fw1,
+            },
+            calibration_targets=tgt_fw1,
+            ground_truth=_gt_dict(R_fw1, t_fw1, K_fw1, d_fw1, to_fw1),
+        )
+    )
+
+    # Backflow 2: Non-standard FRD vehicle coordinate frame -> standard FLU right-handed frame
+    R_fw2, t_fw2, K_fw2, d_fw2, tgt_fw2 = _make_camera_rig(seed=302, width=1280, height=720)
+    R_fw2_frd_to_cam = R_fw2 @ C_FLU_TO_FRD.T
+    to_fw2 = 0.0089
+    backflow.append(
+        CalibrationSample(
+            task_id="veh_cal_fw_02",
+            split="train",
+            oem_code="oem_xi",
+            image_width=1280,
+            image_height=720,
+            raw_config={
+                "sensor_id": "fw_cam_frd_b",
+                "source_ego_frame": "FRD",
+                "image_width": 1280,
+                "image_height": 720,
+                "R_ego_to_cam": [[round(float(v), 8) for v in row] for row in R_fw2_frd_to_cam],
+                "t_ego_to_cam": [round(float(v), 6) for v in t_fw2],
+                "K": [[round(float(v), 6) for v in row] for row in K_fw2],
+                "dist_coeffs": [round(float(v), 8) for v in d_fw2],
+                "time_offset_s": to_fw2,
+            },
+            calibration_targets=tgt_fw2,
+            ground_truth=_gt_dict(R_fw2, t_fw2, K_fw2, d_fw2, to_fw2),
+        )
+    )
+
+    return [copy.deepcopy(s) for s in backflow]
+
+
 def get_ground_truth_fingerprints(samples: list[CalibrationSample]) -> list[dict[str, Any]]:
     """Extract numeric fingerprints & identifiers used by the anti-cheat auditor."""
     fingerprints: list[dict[str, Any]] = []

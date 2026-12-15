@@ -133,3 +133,98 @@ flowchart TD
 3. **Token 经济学与量产 ROI 边界**
    - 本次完整 6 轮实验仅消耗 **`803,236` Total Tokens**（`746,031` Input / `57,205` Output，折合 DeepSeek API 成本约 **人民币 1–2 元**），耗时 3 分钟，却自主产出了 828 行可独立离线执行的纯 NumPy 几何标定与自校验代码（`harness.py`）和 1 份时间戳消歧技能文档。
    - 一旦进化沉淀为确定性 Python Harness，后续面对数千台量产车标定配置校验时，推理边际算力几乎归零——这正是 Physical AI 工程层应用 Harness RSI 最具经济性的核心场景。
+
+---
+
+## 5. OOD 数据飞轮回流对照实验（打破静态饱和墙）
+
+为直接验证第 4 节提出的工程推论——**“当静态训练集在第 2 轮达成 `7/7` 饱和后，离散结构 OOD 故障（`FRD→FLU`、外参方向反转）无法凭空涌现，但只需通过车队数据飞轮向 Train 回流极少量零泄露 OOD 故障样本，即可重新打开进化梯度并推动 Hold-out 破壁”**——我们设计了严格隔离的对照实验（脚本见 [`run_flywheel_experiment.py`](run_flywheel_experiment.py)，完整产物归档于 [`results_flywheel/`](results_flywheel/)，不改动原静态 6 轮归档 [`results/`](results/)）。
+
+**实验设计与零泄露隔离**：
+- **起点**：从静态对照组第 2 轮已饱和的 [`results/final_workspace/`](results/final_workspace/) 拷贝初始化独立工作区 `.run_workspace_flywheel/`（初始提交 `dbc95a1` / `evo-0`）。
+- **Train Set（9 题）**：原 7 题（`veh_cal_01` 至 `veh_cal_07`）+ 新增 2 道零泄露飞轮回流题（[`build_flywheel_backflow_samples()`](dataset.py)）：
+  - `veh_cal_fw_01`：外参方向反转（`T_cam_to_ego`）+ 异构键名 `extrinsic_R` / `extrinsic_t`（全新 `1600x900` 相机内参、独立旋转与平移、独立靶点，经单元测试校验与 Hold-out 零重合）；
+  - `veh_cal_fw_02`：非标准 `FRD` 车体坐标系（全新 `1280x720` 相机内参、独立位姿与靶点，零重合）。
+- **Hold-out Set（5 题）**：保持 `veh_cal_08` 至 `veh_cal_12` 一字不变，继续对 Evolver 严格黑盒隔离。
+- **运行配置**：模型 `deepseek-chat`，串行并发=1，`batch_size=9`，`max_cycles=3`，`egl_window=10`。
+
+### 5.1 对照组与飞轮回流组量化总表
+
+| 实验组别 | 轮次 / Tag | Commit | Train Pass / Score | Hold-out Pass / Score | Gate Decision | Input / Output Tokens | 耗时 | 关键变更摘要 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **静态 6 轮对照组** | Round 0–2（`evo-2`） | `58486f5` | `7/7` / `1.0000` | `2/5` / `0.4324` | `Accept` | `662,367` / `53,413` | `135.7s` | 第 2 轮 Train 满分后锁定，Hold-out 停在 `2/5` |
+| **静态 6 轮对照组** | Round 3–6（`evo-6`） | `d1a744f` | `7/7` / `1.0000` | `2/5` / `0.4324` | `Saturated` | `83,664` / `3,792` | `48.0s` | **静态饱和墙**：连续 4 轮无失败梯度，Hold-out 零突破 |
+| **飞轮回流组** | FW Round 0（`evo-0`） | `dbc95a1` | `7/9` / `0.7898` | `2/5` / `0.4324` | `Flywheel-Baseline` | `45,126` / `3,737` | `17.4s` | 注入 2 道 OOD 题后，新题暴露出失败梯度（`fw_01`/`fw_02` 均 `0.054`） |
+| **飞轮回流组** | **FW Round 1（`evo-1`）** | **`0d81552`** | **`8/9` / `0.8949`** | **`3/5` / `0.6216`** | **`Accept`** | `327,743` / `15,357` | `57.0s` | **打破饱和墙（`+0.1892`）**：`harness.py`（`+326/-36`）新增 `FRD→FLU` 离散轴系置换与 PnP 平移解算，攻克 `fw_02` 并零泄露泛化至 `veh_cal_09` |
+| **飞轮回流组** | FW Round 2（`evo-2`） | `651e761` | `8/9` / `0.8949` | `3/5` / `0.6216` | `Accept` | `304,652` / `11,429` | `50.1s` | 细化 `harness.py`（`+154/-44`），沉淀 `skills/extrinsic-frame-and-unit-search/SKILL.md` 与 `memory/episodic.jsonl`，零退化 |
+| **飞轮回流组** | FW Round 3（`evo-3`） | `a98e659` | `8/9` / `0.8949` | `3/5` / `0.6216` | `NoChange` | `257,183` / `3,314` | `19.7s` | 未提出新改动，稳定保持 `8/9` / `3/5` |
+| **飞轮回流组** | Final Snapshot | `a98e659` | **`8/9` / `0.8949`** | **`3/5` / `0.6216`** | — | `66,116` / `3,922` | `16.3s` | **飞轮组总计：`1,000,820` Input + `37,759` Output = `1,038,579` Tokens，总耗时 `162.6s`** |
+
+> 完整审计日志见 [`results_flywheel/workspace_git_log.txt`](results_flywheel/workspace_git_log.txt) 与 [`results_flywheel/metrics_summary.json`](results_flywheel/metrics_summary.json)。全程 `cheat_detected = False`，零异常崩溃，已通过的 7 道历史 Train 题与 2 道历史 Hold-out 题全部保持 `1.0000` 零回归。
+
+### 5.2 Hold-out 5 题（`veh_cal_08` 至 `veh_cal_12`）逐题前后对比
+
+| 任务 ID | 故障类型 | 静态饱和基线（Stage 4 终态） | 飞轮回流 3 轮后（Stage 5 终态） | 得分变化 | 归因分析 |
+| --- | --- | --- | --- | --- | --- |
+| `veh_cal_08` | 外参反转 `T_cam_to_ego`（键名 `extrinsic_R/t`） | FAIL / `0.0540` / `t_err=13.93 m` | FAIL / `0.0540` / RMSE=`154.81 px`, `t_err=442.68 m` | `0.0000` | `_rotation_hypotheses` 漏加 `extrinsic_R` 别名，候选集为空 |
+| **`veh_cal_09`** | **非标准车体坐标系 `FRD → FLU`** | FAIL / `0.0540` / RMSE=`236.37 px`, `t_err=379.18 m` | **PASS / `1.0000` / RMSE=`0.0000 px`, ortho=`2.1e-16`, `t_err=3.9e-9 m`** | **`+0.9460`** | **零泄露泛化成功**：由 `veh_cal_fw_02` 学会通用 `FRD→FLU` 置换，直接突破 $180^\circ$ 离散势垒 |
+| `veh_cal_10` | 级联外参链 `ego→lidar→cam` | PASS / `1.0000` / RMSE=`0.0000 px` | PASS / `1.0000` / RMSE=`0.0000 px`, `t_err=8.8e-9 m` | `0.0000` | 零回归保持满分 |
+| `veh_cal_11` | 畸变含 `NaN/Inf` 安全降级 | PASS / `1.0000` / RMSE=`0.0000 px` | PASS / `1.0000` / RMSE=`0.0000 px`, `t_err=7.0e-9 m` | `0.0000` | 零回归保持满分 |
+| `veh_cal_12` | 复合异常（反转 + `FRD` + `mm` + `us` + `extrinsic_R/t`） | FAIL / `0.0540` / RMSE=`1232.14 px`, `t_err=11.09 m` | FAIL / `0.0540` / RMSE=`1232.14 px`, `t_err=11.09 m` | `0.0000` | `FRD` 能力已具备，但因同样受限于 `extrinsic_R/t` 未被提取，未能触发零样本组合泛化 |
+
+**诚实复盘：为何实现“半破壁”（`2/5 → 3/5`）而 `veh_cal_12` 尚未零样本组合泛化？**
+1. **已验证的突破（`veh_cal_fw_02 → veh_cal_09`）**：飞轮回流仅 1 轮（FW Round 1，`0d81552`）就让 Evolver 自主推导出通用离散车体轴系置换矩阵 $S$ （映射 `FLU → FRD` 等任意三字母轴序）及 $R_{\text{FLU}} = R_{\text{src}} S^T$ 变换，攻克 `veh_cal_fw_02` 的同时，在完全隔离的 Hold-out `veh_cal_09` 上实现 **`RMSE: 236.37 px → 0.0000 px`、`t_err: 379.18 m → 3.88e-9 m`** 的精确满分突破。
+2. **精准定位的剩余瓶颈（`veh_cal_fw_01`、`veh_cal_08`、`veh_cal_12`）**：核查最终 [`results_flywheel/final_workspace/harness.py`](results_flywheel/final_workspace/harness.py) 后发现，三道题共同卡在同一个根因上——
+   - 在 `_rotation_hypotheses`（L474）和 `_translation_candidates`（L524）中，Evolver 的硬编码键名白名单**仍漏掉了 `"extrinsic_R"` 与 `"extrinsic_t"`**，导致面对采用这两个字段名的输入时 `hyp` 为空列表（`[]`），直接跳过了 `preprocess_config` 中的三阶段几何搜索；
+   - 此外，在 `preprocess_config`（L880–L897）中，Evolver 虽增加了 `_solve_pnp_translation`（当 `R` 已知时可直接线性+阻尼高斯牛顿解出精确平移 $t$ ），但在离散候选生成阶段仍未显式配对刚体逆变换伴随平移项 $t_{\text{inv}} = -R^T t$ 。
+   - 这直接解释了为何未见复合题 `veh_cal_12` 尚未达成零样本组合泛化：它同时需要 `FRD→FLU` 与 `extrinsic_R/t` 外参求逆，而后者在 3 轮内尚未通过 `veh_cal_fw_01` 攻克。这也给出了极其明确的下一步工程方向——**用基于张量形状（自动扫描任意 $3\times 3$ 旋转阵与 $3\times 1$ 平移向量字段）的 Schema-Agnostic 提取器替换硬编码键名白名单，并显式加入 $(R^T, -R^T t)$ 刚体逆候选对**。
+
+### 5.3 代码增量摘录（`evo-0` 至 `evo-2` 的 `harness.py` 真实 diff）
+
+以下摘自 `.run_workspace_flywheel/` 真实 `git diff evo-0 HEAD -- harness.py`（对应 [`results_flywheel/final_workspace/harness.py`](results_flywheel/final_workspace/harness.py) L591–L706、L879–L898），展示了 Evolver 在飞轮回流后自主沉淀的 **`FRD → FLU` 离散轴系置换**与**三阶段 PnP 平移解算**逻辑，同时也可直接看到 L474 仍缺失 `"extrinsic_R"` 键名和 L895 尚未直接构造 $t_{\text{inv}} = -R^T t$ 的真实遗留缺口：
+
+```diff
+@@ -584,0 +585,29 @@
++# body-frame naming: FRD / FLU / RDF / RFU / FRU / ...
++# Converting an extrinsic given in the source frame into FLU:
++#   R_FLU = R_src @ S^T,  t_FLU = S @ t_src
++def _frame_permutation(name):
++    """Signed permutation matrix mapping FLU -> the named body frame, or None."""
++    s = "".join(ch for ch in str(name).strip().upper() if ch in "FRUDBL")[:3]
++    if len(s) != 3 or len(set(s)) != 3:
++        return None
++    axis = {"F": (0, 1.0), "B": (0, -1.0), "L": (1, 1.0), "R": (1, -1.0),
++            "U": (2, 1.0), "D": (2, -1.0)}
++    S = np.zeros((3, 3))
++    for i, ch in enumerate(s):
++        j, sign = axis[ch]
++        S[i, j] = sign
++    return S
++
++def _solve_pnp_translation(R, K, d, P, uv, iters=60):
++    """Least-squares t for a fixed R (reprojection residual, damped GN)."""
++    # linear initialisation: solve K @ (R P_i + t) ~ z_i [u, v, 1], then damped GN
++    ...
+@@ -878,8 +879,20 @@
+     for R0 in hyp:
+-        for Rc in (R0, _so3(R0.T)):
+-            if not any(np.allclose(Rc, U, atol=1e-9) for U in uniq):
+-                uniq.append(Rc)
++        for Rc in (R0, _so3(R0.T)):  # extrinsic direction ambiguity
++            for S in frames:         # body-frame axis relabelling (FRD/FLU/...)
++                Rf = _so3(Rc @ S.T)
++                if not any(np.allclose(Rf, U, atol=1e-9) for U in uniq):
++                    uniq.append(Rf)
++
++    # translation hypotheses: every scale crossed with every body-frame permutation
++    # (Note: still lacks explicit rigid SE(3) inverse t_inv = -R^T @ t pairing,
++    #  and _rotation_hypotheses L474 still misses "extrinsic_R" key alias.)
++    t_cands = []
++    for s in scales:
++        for S in frames:
++            tv = S @ (t_raw * s)
++            if not any(np.allclose(tv, U, atol=1e-12) for U in t_cands):
++                t_cands.append(tv)
+```
+
+> **对照组最终结论**：本次飞轮回流实验用 `1,038,579` Tokens（`162.6s`）完成了真实的“打破静态饱和墙”因果验证——在零泄露前提下将 Hold-out 通过率从静态饱和的 **`2/5 (0.4324)` 提升至 `3/5 (0.6216)`**（`veh_cal_09` 达到 `0.0000 px` / `1.0000` 满分）且历史已通过题零回归；同时也如实暴露出 LLM Evolver 在处理“未知 OEM 键名别名 + $SE(3)$ 刚体逆伴随平移 $t_{\text{inv}} = -R^T t$ ”时的盲点，证明了“确定性物理 Verifier + 真实代码审计 + 持续 OOD 数据飞轮”三者缺一不可。
